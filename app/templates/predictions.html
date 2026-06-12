@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Predicciones{% endblock %}
+
+{% block content %}
+<div class="hero">
+  <div class="container">
+    <h1><i class="bi bi-lightbulb me-2"></i>Predicciones Registradas</h1>
+    <p>{{ predictions|length }} predicciones en total</p>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ── Filtro por usuario ─────────────────────────────────────────────── -->
+  <div class="card p-3 mb-4">
+    <form method="GET" action="/predicciones" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label fw-semibold small">Filtrar por usuario</label>
+        <input name="usuario" value="{{ current_user }}" class="form-control form-control-sm" placeholder="Nombre de usuario">
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-dark btn-sm" type="submit"><i class="bi bi-search me-1"></i>Buscar</button>
+      </div>
+      {% if current_user %}
+      <div class="col-auto">
+        <a href="/predicciones" class="btn btn-outline-secondary btn-sm"><i class="bi bi-x me-1"></i>Limpiar</a>
+      </div>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if predictions %}
+  <!-- ── Resumen estadístico ─────────────────────────────────────────────── -->
+  <div class="row g-3 mb-4">
+    <div class="col-4 text-center">
+      <div class="card p-3">
+        <div class="fs-3 fw-bold text-success">{{ home_count }}</div>
+        <div class="small text-muted"><i class="bi bi-house me-1"></i>Victoria local</div>
+      </div>
+    </div>
+    <div class="col-4 text-center">
+      <div class="card p-3">
+        <div class="fs-3 fw-bold text-secondary">{{ draw_count }}</div>
+        <div class="small text-muted"><i class="bi bi-dash me-1"></i>Empates</div>
+      </div>
+    </div>
+    <div class="col-4 text-center">
+      <div class="card p-3">
+        <div class="fs-3 fw-bold text-danger">{{ away_count }}</div>
+        <div class="small text-muted"><i class="bi bi-building me-1"></i>Victoria visit.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Tabla de predicciones ──────────────────────────────────────────── -->
+  <div class="card p-0 overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0 align-middle">
+        <thead class="table-dark">
+          <tr>
+            <th class="ps-4">#</th>
+            <th>Partido</th>
+            <th>Predicción</th>
+            <th>Ganador</th>
+            <th>Usuario</th>
+            <th>Fecha</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in predictions %}
+          <tr>
+            <td class="ps-4 text-muted small">{{ p.id }}</td>
+            <td>
+              {% if p.match %}
+                <a href="/partidos/{{ p.match_id }}" class="text-decoration-none fw-semibold">
+                  {{ p.match.home_team }} vs {{ p.match.away_team }}
+                </a>
+                <div class="small text-muted">{{ p.match.stage }}</div>
+              {% else %}
+                <span class="text-muted">Partido #{{ p.match_id }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <span class="fw-bold">{{ p.home_score_prediction }} - {{ p.away_score_prediction }}</span>
+            </td>
+            <td>
+              <span class="winner-badge
+                {% if p.predicted_winner == 'home' %}home-badge
+                {% elif p.predicted_winner == 'away' %}away-badge
+                {% else %}draw-badge{% endif %}">
+                {% if p.predicted_winner == 'home' %}Local
+                {% elif p.predicted_winner == 'away' %}Visitante
+                {% else %}Empate{% endif %}
+              </span>
+            </td>
+            <td>
+              {% if p.user_name %}
+                <span class="small"><i class="bi bi-person me-1 text-muted"></i>{{ p.user_name }}</span>
+              {% else %}
+                <span class="text-muted small">Anónimo</span>
+              {% endif %}
+            </td>
+            <td class="text-muted small">
+              {{ p.created_at.strftime('%d/%m/%Y') if p.created_at else '—' }}
+            </td>
+            <td>
+              <div class="d-flex gap-1">
+                {% if p.match_id %}
+                  <a href="/partidos/{{ p.match_id }}" class="btn btn-sm btn-outline-secondary py-0">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                {% endif %}
+                <form method="POST" action="/predicciones/{{ p.id }}/eliminar"
+                      onsubmit="return confirm('¿Eliminar predicción #{{ p.id }}?')">
+                  <button class="btn btn-sm btn-outline-danger py-0">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-lightbulb fs-1 d-block mb-3"></i>
+      {% if current_user %}
+        No hay predicciones del usuario "{{ current_user }}".
+      {% else %}
+        Aún no hay predicciones registradas.
+      {% endif %}
+      <br>
+      <a href="/partidos" class="btn btn-dark mt-3"><i class="bi bi-trophy me-2"></i>Ver partidos para predecir</a>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

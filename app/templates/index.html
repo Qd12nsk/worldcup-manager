@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Inicio{% endblock %}
+
+{% block content %}
+
+<!-- ── Hero ──────────────────────────────────────────────────────────── -->
+<div class="hero">
+  <div class="container">
+    <p class="text-warning fw-semibold mb-1"><i class="bi bi-geo-alt-fill me-1"></i>Qatar 2022</p>
+    <h1>Mundial de Fútbol FIFA</h1>
+    <p>Consulta los 64 partidos, registra tus predicciones y sigue las estadísticas en tiempo real.</p>
+    <div class="d-flex gap-3 mt-3 flex-wrap">
+      <a href="/partidos" class="btn btn-warning fw-bold px-4">
+        <i class="bi bi-trophy me-2"></i>Ver Partidos
+      </a>
+      <a href="/predicciones" class="btn btn-outline-light px-4">
+        <i class="bi bi-lightbulb me-2"></i>Mis Predicciones
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ── Tarjetas de estadísticas ─────────────────────────────────────── -->
+  <div class="row g-4 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="card text-center p-3">
+        <div style="font-size:2.2rem; color:var(--wc-mid)"><i class="bi bi-calendar3"></i></div>
+        <div class="fs-2 fw-800 fw-bold">{{ stats.total_matches }}</div>
+        <div class="text-muted small">Partidos</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card text-center p-3">
+        <div style="font-size:2.2rem; color:var(--wc-green)"><i class="bi bi-check-circle"></i></div>
+        <div class="fs-2 fw-bold">{{ stats.finished }}</div>
+        <div class="text-muted small">Finalizados</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card text-center p-3">
+        <div style="font-size:2.2rem; color:var(--wc-gold)"><i class="bi bi-lightbulb"></i></div>
+        <div class="fs-2 fw-bold">{{ stats.total_predictions }}</div>
+        <div class="text-muted small">Predicciones</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card text-center p-3">
+        <div style="font-size:2.2rem; color:var(--wc-red)"><i class="bi bi-flag"></i></div>
+        <div class="fs-2 fw-bold">{{ stats.teams }}</div>
+        <div class="text-muted small">Selecciones</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Últimos partidos destacados ──────────────────────────────────── -->
+  <div class="row g-4">
+    <!-- Fase Final -->
+    <div class="col-lg-8">
+      <h5 class="fw-bold mb-3"><i class="bi bi-trophy-fill text-warning me-2"></i>Fase Final</h5>
+      {% for m in finals %}
+      <div class="card match-card p-3 mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="badge-stage">{{ m.stage }}</span>
+          <span class="status-badge {{ m.status }}">{{ m.status }}</span>
+        </div>
+        <div class="row align-items-center text-center">
+          <div class="col-5">
+            <div class="team-name">{{ m.home_team }}</div>
+          </div>
+          <div class="col-2">
+            {% if m.home_score is not none %}
+              <div class="match-score">{{ m.home_score }}<span class="text-muted mx-1" style="font-size:1rem">-</span>{{ m.away_score }}</div>
+            {% else %}
+              <div class="text-muted fw-bold">vs</div>
+            {% endif %}
+          </div>
+          <div class="col-5">
+            <div class="team-name">{{ m.away_team }}</div>
+          </div>
+        </div>
+        {% if m.city %}<div class="text-muted small text-center mt-1"><i class="bi bi-geo-alt me-1"></i>{{ m.city }}</div>{% endif %}
+        <div class="text-end mt-2">
+          <a href="/partidos/{{ m.id }}" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-eye me-1"></i>Predecir
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Grupos disponibles -->
+    <div class="col-lg-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-grid me-2"></i>Grupos</h5>
+      <div class="card p-3">
+        {% for group in groups %}
+        <a href="/partidos?grupo={{ group }}" class="d-flex justify-content-between align-items-center py-2 text-decoration-none border-bottom">
+          <span class="fw-semibold text-dark"><i class="bi bi-circle-fill me-2" style="color:var(--wc-gold);font-size:.5rem"></i>Grupo {{ group }}</span>
+          <i class="bi bi-chevron-right text-muted small"></i>
+        </a>
+        {% endfor %}
+        <a href="/partidos" class="btn btn-sm btn-dark w-100 mt-3">
+          <i class="bi bi-list me-1"></i>Ver todos los partidos
+        </a>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

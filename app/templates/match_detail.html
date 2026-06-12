@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}{{ match.home_team }} vs {{ match.away_team }}{% endblock %}
+
+{% block content %}
+<div class="hero">
+  <div class="container">
+    <p class="text-warning small fw-semibold mb-1">
+      <a href="/partidos" class="text-warning text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Partidos</a>
+      &nbsp;/&nbsp; {{ match.stage }}
+    </p>
+    <div class="row align-items-center">
+      <div class="col-md-4 text-center">
+        <div style="font-size:2rem;font-weight:800">{{ match.home_team }}</div>
+        {% if match.result == 'home' %}<span class="badge bg-warning text-dark mt-1"><i class="bi bi-trophy-fill me-1"></i>Ganador</span>{% endif %}
+      </div>
+      <div class="col-md-4 text-center py-3 py-md-0">
+        {% if match.home_score is not none %}
+          <div style="font-size:3.5rem;font-weight:900;line-height:1">
+            {{ match.home_score }} <span style="color:#9fb3d8;font-size:2rem">-</span> {{ match.away_score }}
+          </div>
+          {% if match.result == 'draw' %}<span class="badge bg-secondary mt-1">Empate</span>{% endif %}
+        {% else %}
+          <div style="font-size:2rem;font-weight:700;color:#9fb3d8">vs</div>
+        {% endif %}
+        <div class="mt-2">
+          <span class="status-badge {{ match.status }}">{{ match.status }}</span>
+        </div>
+      </div>
+      <div class="col-md-4 text-center">
+        <div style="font-size:2rem;font-weight:800">{{ match.away_team }}</div>
+        {% if match.result == 'away' %}<span class="badge bg-warning text-dark mt-1"><i class="bi bi-trophy-fill me-1"></i>Ganador</span>{% endif %}
+      </div>
+    </div>
+    <div class="text-center mt-3 text-secondary small">
+      {% if match.venue %}<i class="bi bi-building me-1"></i>{{ match.venue }}{% endif %}
+      {% if match.city %}&nbsp;·&nbsp;<i class="bi bi-geo-alt me-1"></i>{{ match.city }}{% endif %}
+      {% if match.match_date %}&nbsp;·&nbsp;<i class="bi bi-calendar3 me-1"></i>{{ match.match_date.strftime('%d %b %Y, %H:%M') }} UTC{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="row g-4">
+
+    <!-- ── Formulario de predicción ────────────────────────────────────── -->
+    <div class="col-lg-5">
+      <div class="card p-4">
+        <h5 class="fw-bold mb-4"><i class="bi bi-pencil-square me-2 text-warning"></i>Tu Predicción</h5>
+        <form method="POST" action="/partidos/{{ match.id }}/predecir">
+
+          <!-- Marcador predicho -->
+          <label class="form-label fw-semibold">Marcador predicho</label>
+          <div class="d-flex align-items-center gap-2 mb-4">
+            <div class="text-center">
+              <div class="small text-muted mb-1">{{ match.home_team }}</div>
+              <input type="number" name="home_score" id="homeScore" min="0" max="20" value="1"
+                     class="form-control score-input" required>
+            </div>
+            <div class="fw-bold fs-4 text-muted mt-3">-</div>
+            <div class="text-center">
+              <div class="small text-muted mb-1">{{ match.away_team }}</div>
+              <input type="number" name="away_score" id="awayScore" min="0" max="20" value="0"
+                     class="form-control score-input" required>
+            </div>
+          </div>
+
+          <!-- Ganador predicho (calculado automáticamente) -->
+          <input type="hidden" name="predicted_winner" id="predictedWinner" value="home">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Resultado predicho</label>
+            <div class="row g-2" id="winnerCards">
+              <div class="col-4">
+                <div class="winner-card selected" id="card-home" onclick="selectWinner('home')">
+                  <div class="small fw-bold text-truncate">{{ match.home_team }}</div>
+                  <div class="small text-muted">Gana local</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="winner-card" id="card-draw" onclick="selectWinner('draw')">
+                  <div class="small fw-bold">Empate</div>
+                  <div class="small text-muted">🤝</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="winner-card" id="card-away" onclick="selectWinner('away')">
+                  <div class="small fw-bold text-truncate">{{ match.away_team }}</div>
+                  <div class="small text-muted">Gana visit.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Usuario (opcional) -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Tu nombre <span class="text-muted fw-normal">(opcional)</span></label>
+            <input type="text" name="user_name" class="form-control form-control-sm" placeholder="Ej: Juanito" maxlength="100">
+          </div>
+
+          <!-- Notas (opcional) -->
+          <div class="mb-4">
+            <label class="form-label fw-semibold small">Comentario <span class="text-muted fw-normal">(opcional)</span></label>
+            <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="¿Por qué esta predicción?"></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-dark w-100 fw-semibold">
+            <i class="bi bi-check2-circle me-2"></i>Guardar Predicción
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ── Predicciones registradas ────────────────────────────────────── -->
+    <div class="col-lg-7">
+      <h5 class="fw-bold mb-3"><i class="bi bi-lightbulb me-2 text-warning"></i>Predicciones registradas
+        <span class="badge bg-secondary ms-2">{{ predictions|length }}</span>
+      </h5>
+
+      <!-- Estadísticas -->
+      {% if stats.total > 0 %}
+      <div class="card p-3 mb-3 stats-bar">
+        <div class="row text-center mb-2">
+          <div class="col-4">
+            <div class="fw-bold text-success">{{ stats.home_pct }}%</div>
+            <div class="small text-muted">{{ match.home_team }}</div>
+          </div>
+          <div class="col-4">
+            <div class="fw-bold text-secondary">{{ stats.draw_pct }}%</div>
+            <div class="small text-muted">Empate</div>
+          </div>
+          <div class="col-4">
+            <div class="fw-bold text-danger">{{ stats.away_pct }}%</div>
+            <div class="small text-muted">{{ match.away_team }}</div>
+          </div>
+        </div>
+        <div class="progress">
+          <div class="progress-bar bg-success" style="width:{{ stats.home_pct }}%"></div>
+          <div class="progress-bar bg-secondary" style="width:{{ stats.draw_pct }}%"></div>
+          <div class="progress-bar bg-danger" style="width:{{ stats.away_pct }}%"></div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Lista de predicciones -->
+      {% if predictions %}
+        {% for p in predictions %}
+        <div class="pred-row d-flex justify-content-between align-items-center">
+          <div>
+            <span class="winner-badge {{ p.predicted_winner }}-badge me-2">
+              {% if p.predicted_winner == 'home' %}{{ match.home_team }}
+              {% elif p.predicted_winner == 'away' %}{{ match.away_team }}
+              {% else %}Empate{% endif %}
+            </span>
+            <strong>{{ p.home_score_prediction }} - {{ p.away_score_prediction }}</strong>
+            {% if p.user_name %}<span class="text-muted small ms-2"><i class="bi bi-person me-1"></i>{{ p.user_name }}</span>{% endif %}
+            {% if p.notes %}<div class="text-muted small mt-1 fst-italic">"{{ p.notes }}"</div>{% endif %}
+          </div>
+          <div class="d-flex gap-1 align-items-center">
+            <span class="text-muted small">{{ p.created_at.strftime('%d/%m') if p.created_at else '' }}</span>
+            <form method="POST" action="/predicciones/{{ p.id }}/eliminar" class="ms-2"
+                  onsubmit="return confirm('¿Eliminar predicción?')">
+              <button class="btn btn-sm btn-outline-danger py-0 px-2">
+                <i class="bi bi-trash3"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="text-center py-4 text-muted">
+          <i class="bi bi-lightbulb fs-2 d-block mb-2"></i>
+          Sé el primero en predecir este partido.
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const homeInput = document.getElementById('homeScore');
+  const awayInput = document.getElementById('awayScore');
+  const winnerInput = document.getElementById('predictedWinner');
+
+  function selectWinner(w) {
+    winnerInput.value = w;
+    ['home','draw','away'].forEach(x => document.getElementById('card-'+x).classList.remove('selected'));
+    document.getElementById('card-'+w).classList.add('selected');
+  }
+
+  function autoSelectWinner() {
+    const h = parseInt(homeInput.value) || 0;
+    const a = parseInt(awayInput.value) || 0;
+    if (h > a) selectWinner('home');
+    else if (a > h) selectWinner('away');
+    else selectWinner('draw');
+  }
+
+  homeInput.addEventListener('input', autoSelectWinner);
+  awayInput.addEventListener('input', autoSelectWinner);
+  autoSelectWinner();
+</script>
+{% endblock %}

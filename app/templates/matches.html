@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Partidos{% endblock %}
+
+{% block content %}
+<div class="hero">
+  <div class="container">
+    <h1><i class="bi bi-trophy me-2"></i>Partidos del Mundial</h1>
+    <p>{{ matches|length }} partidos &nbsp;·&nbsp; Qatar 2022</p>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ── Filtros ──────────────────────────────────────────────────────── -->
+  <div class="card p-3 mb-4">
+    <form method="GET" action="/partidos" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label fw-semibold small">Fase del torneo</label>
+        <select name="fase" class="form-select form-select-sm">
+          <option value="">-- Todas las fases --</option>
+          {% for s in stages %}
+          <option value="{{ s }}" {% if s == current_stage %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold small">Equipo</label>
+        <input name="equipo" value="{{ current_team }}" class="form-control form-control-sm" placeholder="Ej: Argentina">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold small">Grupo</label>
+        <select name="grupo" class="form-select form-select-sm">
+          <option value="">-- Todos --</option>
+          {% for g in groups %}
+          <option value="{{ g }}" {% if g == current_group %}selected{% endif %}>Grupo {{ g }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button class="btn btn-dark btn-sm w-100" type="submit"><i class="bi bi-funnel me-1"></i>Filtrar</button>
+        <a href="/partidos" class="btn btn-outline-secondary btn-sm"><i class="bi bi-x"></i></a>
+      </div>
+    </form>
+  </div>
+
+  <!-- ── Listado por fase ─────────────────────────────────────────────── -->
+  {% if matches %}
+    {% set ns = namespace(current_stage='') %}
+    {% for m in matches %}
+      {% if m.stage != ns.current_stage %}
+        {% if not loop.first %}</div>{% endif %}
+        <h5 class="fw-bold mt-4 mb-3">
+          <i class="bi bi-flag-fill me-2 text-warning"></i>{{ m.stage }}
+          {% if m.group_name %}<span class="badge bg-secondary ms-2">Grupo {{ m.group_name }}</span>{% endif %}
+        </h5>
+        <div class="row g-3">
+        {% set ns.current_stage = m.stage %}
+      {% endif %}
+
+      <div class="col-md-6 col-lg-4">
+        <div class="card match-card p-3 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            {% if m.group_name %}
+              <span class="badge-stage">Grupo {{ m.group_name }}</span>
+            {% else %}
+              <span class="badge-stage">{{ m.stage }}</span>
+            {% endif %}
+            <span class="status-badge {{ m.status }}">{{ m.status }}</span>
+          </div>
+
+          <!-- Equipos y marcador -->
+          <div class="row align-items-center text-center my-2">
+            <div class="col-5">
+              <div class="team-name">{{ m.home_team }}</div>
+              {% if m.result == 'home' %}<i class="bi bi-trophy-fill text-warning small"></i>{% endif %}
+            </div>
+            <div class="col-2">
+              {% if m.home_score is not none %}
+                <div class="match-score">{{ m.home_score }}-{{ m.away_score }}</div>
+              {% else %}
+                <span class="fw-bold text-muted">vs</span>
+              {% endif %}
+            </div>
+            <div class="col-5">
+              <div class="team-name">{{ m.away_team }}</div>
+              {% if m.result == 'away' %}<i class="bi bi-trophy-fill text-warning small"></i>{% endif %}
+            </div>
+          </div>
+
+          {% if m.city %}
+          <div class="text-muted small text-center"><i class="bi bi-geo-alt me-1"></i>{{ m.city }}</div>
+          {% endif %}
+          {% if m.match_date %}
+          <div class="text-muted small text-center">
+            <i class="bi bi-calendar3 me-1"></i>{{ m.match_date.strftime('%d %b %Y') }}
+          </div>
+          {% endif %}
+
+          <div class="d-flex justify-content-between align-items-center mt-3">
+            {% if m.predictions_count > 0 %}
+              <span class="badge bg-light text-dark">
+                <i class="bi bi-lightbulb me-1"></i>{{ m.predictions_count }} pred.
+              </span>
+            {% else %}
+              <span></span>
+            {% endif %}
+            <a href="/partidos/{{ m.id }}" class="btn btn-sm btn-outline-primary">
+              <i class="bi bi-pencil-square me-1"></i>Predecir
+            </a>
+          </div>
+        </div>
+      </div>
+
+    {% endfor %}
+    </div><!-- cierre última sección -->
+
+  {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-search fs-1 d-block mb-3"></i>
+      No se encontraron partidos con esos filtros.
+      <br><a href="/partidos" class="btn btn-sm btn-dark mt-3">Ver todos</a>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}
